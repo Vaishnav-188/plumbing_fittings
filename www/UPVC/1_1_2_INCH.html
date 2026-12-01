@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1 1/2" FITTINGS ITEMS LIST</title>
+
+    <!-- Shared Styles -->
+    <link rel="stylesheet" href="../style.css">
+
+    <!-- PDF Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body>
+
+    <!-- Navbar injected by common.js -->
+
+    <div class="container">
+        <h2>1 1/2" UPVC FITTINGS LIST</h2>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="brand">SELECT BRAND:</label>
+                <select id="brand">
+                    <option value="">-- Select Brand --</option>
+                    <option>Finolex</option>
+                    <option>Astral</option>
+                    <option>Ashirvad</option>
+                    <option>Supreme</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="item-list">
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC PIPE</span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC PIPE')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC PIPE')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC ELBOW</span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC ELBOW')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC ELBOW')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC TEE </span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC TEE ')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC TEE ')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC CUPLING</span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC CUPLING')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC CUPLING')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC UNION </span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC UNION ')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC UNION ')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC MTA </span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC MTA ')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC MTA ')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC FTA</span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC FTA')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC FTA')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC SHOE </span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC SHOE ')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC SHOE ')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC BALL VALVE </span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC BALL VALVE ')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC BALL VALVE ')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC STEPCLAMP </span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC STEPCLAMP ')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC STEPCLAMP ')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC CLAMP</span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC CLAMP')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC CLAMP')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC DUMMY(PASTED)</span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC DUMMY(PASTED)')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC DUMMY(PASTED)')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" UPVC TANK NIPPLE</span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; UPVC TANK NIPPLE')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; UPVC TANK NIPPLE')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" X 1" UPVC REDUCER</span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; X 1&quot; UPVC REDUCER')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; X 1&quot; UPVC REDUCER')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" X 3/4" UPVC REDUCER</span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; X 3/4&quot; UPVC REDUCER')">+</button>
+                    <button class="btn btn-remove"
+                        onclick="removeItem('1 1/2&quot; X 3/4&quot; UPVC REDUCER')">-</button>
+                </div>
+            </div>
+
+            <div class="item-row">
+                <span class="item-name">1 1/2" X 1" UPVC BUSH</span>
+                <div class="item-actions">
+                    <button class="btn btn-add" onclick="addItem('1 1/2&quot; X 1&quot; UPVC BUSH')">+</button>
+                    <button class="btn btn-remove" onclick="removeItem('1 1/2&quot; X 1&quot; UPVC BUSH')">-</button>
+                </div>
+            </div>
+
+        </div>
+
+        <h3>Your Selected Items</h3>
+        <div class="table-wrapper">
+            <table id="outputTable">
+                <thead>
+                    <tr>
+                        <th>S.NO</th>
+                        <th>ITEM NAME</th>
+                        <th>QUANTITY</th>
+                        <th>BRAND</th>
+                        <th>ACTION</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div style="margin-top: 20px; text-align: right;">
+            <a href="../index.html" class="btn btn-add" style="text-decoration:none; background:#004d80;">Go to Combined
+                List &gt;&gt;</a>
+        </div>
+    </div>
+
+
+
+    <!-- Shared Logic -->
+    <script src="../common.js"></script>
+
+</body>
+
+</html>

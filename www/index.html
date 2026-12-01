@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Plumbing Fittings List</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- PDF Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body>
+
+    <!-- LOGIN SECTION -->
+    <section id="loginSection" class="container login-container">
+
+        <h2>Plumbing Fittings Login</h2>
+
+        <form id="loginForm">
+
+            <div class="control-group">
+                <label for="loginEmail">Email Address</label>
+                <input
+                    type="email"
+                    id="loginEmail"
+                    placeholder="Enter your email"
+                    autocomplete="username"
+                    required
+                >
+            </div>
+
+            <div class="control-group">
+                <label for="loginPassword">Password</label>
+                <input
+                    type="password"
+                    id="loginPassword"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Login
+            </button>
+
+            <p id="loginMessage" role="status"></p>
+
+        </form>
+
+    </section>
+
+
+    <!-- MAIN APPLICATION -->
+    <main class="container" id="mainApp" style="display:none;">
+
+        <div class="page-heading">
+
+            <h1>Combined Selected Items List</h1>
+
+            <button
+                type="button"
+                class="btn btn-logout"
+                onclick="logoutUser()"
+            >
+                Logout
+            </button>
+
+        </div>
+
+
+        <!-- PDF CONTROLS -->
+        <section class="controls">
+
+            <div class="control-group">
+
+                <label for="date">Date:</label>
+
+                <input type="date" id="date">
+
+            </div>
+
+
+            <div class="control-group">
+
+                <label for="Site">Site Name:</label>
+
+                <input
+                    type="text"
+                    id="Site"
+                    placeholder="Enter site name"
+                >
+
+            </div>
+
+
+            <div class="control-group">
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="generatePDFButton"
+                    onclick="downloadCombinedPDF()"
+                >
+                    Download Combined PDF
+                </button>
+
+            </div>
+
+
+            <div class="control-group">
+
+                <button
+                    type="button"
+                    class="btn btn-remove"
+                    onclick="clearCart()"
+                >
+                    Clear Final List
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- SELECTED ITEMS TABLE -->
+        <section class="table-wrapper">
+
+            <table id="outputTable">
+
+                <thead>
+
+                    <tr>
+                        <th>S.NO</th>
+                        <th>ITEM NAME</th>
+                        <th>QUANTITY</th>
+                        <th>BRAND</th>
+                        <th>ACTION</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+                    <!-- Existing common.js renders cart items here -->
+                </tbody>
+
+            </table>
+
+        </section>
+
+
+        <!-- SAVED PDF HISTORY -->
+        <section class="history-section">
+
+            <div class="history-heading">
+
+                <div>
+                    <h2>Saved PDF History</h2>
+
+                    <p>
+                        View and download previously generated site lists.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn btn-refresh"
+                    onclick="loadPDFHistory()"
+                >
+                    Refresh History
+                </button>
+
+            </div>
+
+
+            <div class="history-search">
+
+                <input
+                    type="search"
+                    id="historySearch"
+                    placeholder="Search by site name or PDF filename..."
+                >
+
+            </div>
+
+
+            <div id="pdfHistoryList" aria-live="polite">
+
+                <p class="history-message">
+                    Login to view saved PDFs.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- EXISTING WEBSITE LOGIC -->
+    <script src="common.js"></script>
+
+    <!-- NEW CLOUD AND PDF LOGIC -->
+    <script src="supabase.js"></script>
+
+</body>
+</html>
