@@ -91,7 +91,15 @@
             <!-- Date -->
             <div class="control-group">
                 <label for="date">Date:</label>
-                <input type="date" id="date">
+                <input
+                    type="text"
+                    id="date"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    placeholder="DD/MM/YYYY"
+                    aria-describedby="dateFormatHint"
+                >
+                <small id="dateFormatHint">Enter date as DD/MM/YYYY.</small>
             </div>
 
             <!-- Site Name -->

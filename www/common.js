@@ -366,6 +366,43 @@ function showToast(message, isError = false) {
     }, 3000);
 }
 
+function parseDisplayDate(value) {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(value ?? "").trim());
+    if (!match) return null;
+
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    const year = Number(match[3]);
+    if (year < 1 || month < 1 || month > 12) return null;
+
+    const isLeapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const daysInMonth = [
+        31,
+        isLeapYear ? 29 : 28,
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31
+    ][month - 1];
+    if (day < 1 || day > daysInMonth) return null;
+
+    return `${match[3]}-${match[2]}-${match[1]}`;
+}
+
+function formatDisplayDate(isoDate) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate ?? ""));
+    if (!match) return "";
+
+    const displayDate = `${match[3]}/${match[2]}/${match[1]}`;
+    return parseDisplayDate(displayDate) ? displayDate : "";
+}
+
 function validatePdfRequirements(cart) {
     document.querySelectorAll(".missing-brand-row").forEach(row => {
         row.classList.remove("missing-brand-row");
@@ -380,15 +417,22 @@ function validatePdfRequirements(cart) {
     }
 
     const dateInput = document.getElementById("date");
-    if (!dateInput?.value) {
+    const isoDate = parseDisplayDate(dateInput?.value);
+    if (!String(dateInput?.value ?? "").trim()) {
         showToast("Please select the Date.", true);
+        dateInput?.scrollIntoView({ behavior: "smooth", block: "center" });
+        dateInput?.focus();
+        return false;
+    }
+    if (!isoDate) {
+        showToast("Please enter a valid Date in DD/MM/YYYY format.", true);
         dateInput?.scrollIntoView({ behavior: "smooth", block: "center" });
         dateInput?.focus();
         return false;
     }
 
     const missingBrandIndex = cart.findIndex(item =>
-        !String(item.brand ?? "").trim()
+        item.category !== "Extra Items" && !String(item.brand ?? "").trim()
     );
     if (missingBrandIndex !== -1) {
         const missingBrandRow = document.querySelector(
@@ -414,11 +458,19 @@ function initializeGlobalInputs() {
 
     if (dateInput && siteInput) {
         const meta = JSON.parse(localStorage.getItem(META_STORAGE_KEY) || '{}');
-        if (meta.date) dateInput.value = meta.date;
+        if (meta.date) {
+            dateInput.value = formatDisplayDate(meta.date) ||
+                (parseDisplayDate(meta.date) ? meta.date : "");
+        }
         if (meta.site) siteInput.value = meta.site;
 
-        dateInput.addEventListener('change', () => {
-            meta.date = dateInput.value;
+        dateInput.addEventListener('input', () => {
+            const isoDate = parseDisplayDate(dateInput.value);
+            if (isoDate) {
+                meta.date = isoDate;
+            } else {
+                delete meta.date;
+            }
             localStorage.setItem(META_STORAGE_KEY, JSON.stringify(meta));
         });
 

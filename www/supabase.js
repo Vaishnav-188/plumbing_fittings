@@ -25,21 +25,14 @@ const supabaseClient = window.supabase.createClient(
 let savedPDFHistory = [];
 
 
-// 3. HELPER: FORMAT DATE AS DD-MM-YYYY
+// 3. HELPER: FORMAT DATE AS DD/MM/YYYY WITHOUT TIMEZONE CONVERSION
 
 function formatDate(dateValue) {
 
     if (!dateValue) return "N/A";
 
-    const date = new Date(dateValue);
-
-    if (Number.isNaN(date.getTime())) return "N/A";
-
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const year = date.getFullYear();
-
-    return `${day}-${month}-${year}`;
+    const isoDate = String(dateValue).slice(0, 10);
+    return window.formatDisplayDate?.(isoDate) || "N/A";
 }
 
 
@@ -230,10 +223,10 @@ window.downloadCombinedPDF = async function () {
         // DATE FORMAT
 
         const rawDate =
-            document.getElementById("date").value;
+            window.parseDisplayDate(document.getElementById("date").value);
 
         const date = rawDate
-            ? formatDate(rawDate + "T00:00:00")
+            ? formatDate(rawDate)
             : "N/A";
 
 
@@ -279,7 +272,7 @@ window.downloadCombinedPDF = async function () {
 
             item.qty,
 
-            item.brand || "-"
+            item.category === "Extra Items" ? "-" : item.brand || "-"
 
         ]);
 
@@ -443,9 +436,10 @@ window.loadPDFHistory = async function () {
         await supabaseClient
             .from("saved_lists")
             .select(
-                "id, site_name, created_at, pdf_path, file_name, item_count"
+                    "id, site_name, created_at, pdf_path, file_name, item_count, deleted_at"
             )
-            .order("created_at", { ascending: false });
+                .is("deleted_at", null)
+                .order("created_at", { ascending: false });
 
 
     if (error) {
@@ -545,6 +539,15 @@ function displayPDFHistory(records) {
                         Download Again
                     </button>
 
+                    <button
+                        type="button"
+                        class="btn btn-remove"
+                        data-action="delete"
+                        data-id="${escapeHTML(pdf.id)}"
+                    >
+                        Delete
+                    </button>
+
                 </div>
 
             </article>
@@ -586,6 +589,62 @@ window.filterPDFHistory = function () {
     displayPDFHistory(filteredRecords);
 };
 
+window.deletePDFRecord = async function (pdfId) {
+    const record = savedPDFHistory.find(pdf =>
+        String(pdf.id) === String(pdfId) && !pdf.deleted_at
+    );
+    if (!record) {
+        showToast("PDF record not found or already deleted. Refresh history.", true);
+        return;
+    }
+
+    if (!confirm(`Delete the PDF for "${record.site_name}"?`)) return;
+
+    try {
+        const { data: sessionData, error: sessionError } =
+            await supabaseClient.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!sessionData.session) {
+            showToast("Please login before deleting a PDF.", true);
+            return;
+        }
+
+        const { error: storageError } = await supabaseClient.storage
+            .from(PDF_BUCKET)
+            .remove([record.pdf_path]);
+        if (storageError) throw storageError;
+
+        const deletedAt = new Date().toISOString();
+        const { data, error: updateError } = await supabaseClient
+            .from("saved_lists")
+            .update({ deleted_at: deletedAt })
+            .eq("id", record.id)
+            .is("deleted_at", null)
+            .select("id")
+            .maybeSingle();
+
+        if (updateError) {
+            throw new Error(
+                `The PDF file was deleted, but its history record could not be marked deleted: ${updateError.message}`
+            );
+        }
+        if (!data) {
+            throw new Error(
+                "The PDF file was deleted, but its history record was not updated. Refresh history or contact an administrator."
+            );
+        }
+
+        savedPDFHistory = savedPDFHistory.filter(pdf =>
+            String(pdf.id) !== String(record.id)
+        );
+        displayPDFHistory(savedPDFHistory);
+        showToast("PDF deleted successfully.");
+    } catch (error) {
+        console.error("PDF deletion error:", error);
+        showToast(error.message || "Unable to delete the PDF.", true);
+    }
+};
+
 
 // 14. HISTORY SEARCH EVENT
 
@@ -607,7 +666,7 @@ document.getElementById("pdfHistoryList")
         const action = button.dataset.action;
 
         const record = savedPDFHistory.find(
-            pdf => pdf.id === button.dataset.id
+            pdf => String(pdf.id) === String(button.dataset.id) && !pdf.deleted_at
         );
 
         if (!record) {
@@ -618,6 +677,13 @@ document.getElementById("pdfHistoryList")
         }
 
 
+        if (action === "delete") {
+            await window.deletePDFRecord(record.id);
+            return;
+        }
+
+        if (action !== "view" && action !== "download") return;
+
         const newWindow =
             action === "view"
                 ? window.open("about:blank", "_blank")
@@ -625,6 +691,19 @@ document.getElementById("pdfHistoryList")
 
 
         try {
+
+            const { data: activeRecord, error: recordError } =
+                await supabaseClient
+                    .from("saved_lists")
+                    .select("id")
+                    .eq("id", record.id)
+                    .is("deleted_at", null)
+                    .maybeSingle();
+
+            if (recordError) throw recordError;
+            if (!activeRecord) {
+                throw new Error("This PDF has been deleted and is no longer available.");
+            }
 
             const { data, error } =
                 await supabaseClient.storage

@@ -4,7 +4,7 @@
   "description": "",
   "main": "common.js",
   "scripts": {
-    "test": "node scripts/validate-html.mjs && node --test scripts/pdf-validation.test.mjs"
+    "test": "node scripts/validate-html.mjs && node --test scripts/pdf-validation.test.mjs scripts/pdf-history.test.mjs"
   },
   "repository": {
     "type": "git",

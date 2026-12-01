@@ -166,6 +166,11 @@ h2 {
     min-width: 200px;
 }
 
+#dateFormatHint {
+    color: #555;
+    font-size: 0.85rem;
+}
+
 /* =========================================
    ITEM ROWS
 ========================================= */
@@ -780,6 +785,11 @@ footer.dynamic-footer p {
 
 .btn-download {
     background: #218838;
+    color: #fff;
+}
+
+.history-card-actions .btn-remove {
+    background: #dc3545;
     color: #fff;
 }
 
