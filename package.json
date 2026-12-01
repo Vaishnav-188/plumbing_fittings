@@ -4,8 +4,8 @@
   "description": "",
   "main": "common.js",
   "scripts": {
-  "test": "html-validate \"www/**/*.html\""
-},
+    "test": "node scripts/validate-html.mjs"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Vaishnav-188/plumbing_fittings.git"

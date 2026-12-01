@@ -643,6 +643,20 @@ footer.dynamic-footer p {
     margin-bottom: 25px;
 }
 
+.main-app-hidden {
+    display: none;
+}
+
+.combined-list-link {
+    margin-top: 20px;
+    text-align: right;
+}
+
+.combined-list-button {
+    text-decoration: none;
+    background: #004d80;
+}
+
 #mainApp > button[onclick="logoutUser()"] {
     padding: 7px 12px;
     background: #6c757d;

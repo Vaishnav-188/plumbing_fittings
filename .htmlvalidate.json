@@ -1,9 +1,4 @@
 
 {
-  "extends": ["html-validate:recommended"],
-  "rules": {
-    "no-implicit-button-type": "off",
-    "no-inline-style": "off",
-    "no-trailing-whitespace": "off"
-  }
+  "extends": ["html-validate:recommended"]
 }
