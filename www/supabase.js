@@ -53,7 +53,7 @@ function escapeHTML(value) {
 
 // 5. LOGIN
 
-document.getElementById("loginForm").addEventListener(
+document.getElementById("loginForm")?.addEventListener(
     "submit",
     async function (event) {
 
@@ -100,17 +100,20 @@ document.getElementById("loginForm").addEventListener(
 
 function showMainApplication() {
 
-    document.getElementById("loginSection").style.display =
-        "none";
+    const loginSection = document.getElementById("loginSection");
+    const mainApp = document.getElementById("mainApp");
 
-    document.getElementById("mainApp").style.display =
-        "block";
+    if (loginSection) loginSection.style.display = "none";
+    if (mainApp) mainApp.style.display = "block";
 }
 
 
 // 7. CHECK EXISTING LOGIN SESSION
 
 async function checkLoginSession() {
+    const loginSection = document.getElementById("loginSection");
+    const mainApp = document.getElementById("mainApp");
+    if (!loginSection || !mainApp) return;
 
     const { data, error } =
         await supabaseClient.auth.getSession();
@@ -130,18 +133,19 @@ async function checkLoginSession() {
 
     } else {
 
-        document.getElementById("loginSection").style.display =
-            "block";
+        loginSection.style.display = "block";
 
-        document.getElementById("mainApp").style.display =
-            "none";
+        mainApp.style.display = "none";
     }
 }
 
 
 // 8. LOGOUT
 
-window.logoutUser = async function () {
+window.logoutUser = async function (skipConfirmation = false) {
+    if (!skipConfirmation && !confirm("Are you sure you want to log out?")) {
+        return;
+    }
 
     const { error } =
         await supabaseClient.auth.signOut();
@@ -429,32 +433,44 @@ window.loadPDFHistory = async function () {
     const recycleBinContainer =
         document.getElementById("recycleBinList");
 
-    if (!container || !recycleBinContainer) return;
+    if (!container && !recycleBinContainer) return;
 
-    container.innerHTML =
-        '<p class="history-message">Loading saved PDFs...</p>';
-    recycleBinContainer.innerHTML =
-        '<p class="history-message">Loading Recycle Bin...</p>';
+    if (container) {
+        container.innerHTML =
+            '<p class="history-message">Loading saved PDFs...</p>';
+    }
+    if (recycleBinContainer) {
+        recycleBinContainer.innerHTML =
+            '<p class="history-message">Loading Recycle Bin...</p>';
+    }
 
     const { data: sessionData, error: sessionError } =
         await supabaseClient.auth.getSession();
 
     if (sessionError) {
         console.error("History session error:", sessionError);
-        container.innerHTML =
-            `<p class="history-error">Unable to verify your session: ${escapeHTML(sessionError.message)}</p>`;
-        recycleBinContainer.innerHTML =
-            `<p class="history-error">Unable to verify your session: ${escapeHTML(sessionError.message)}</p>`;
+        if (container) {
+            container.innerHTML =
+                `<p class="history-error">Unable to verify your session: ${escapeHTML(sessionError.message)}</p>`;
+        }
+        if (recycleBinContainer) {
+            recycleBinContainer.innerHTML =
+                `<p class="history-error">Unable to verify your session: ${escapeHTML(sessionError.message)}</p>`;
+        }
         return;
     }
 
     if (!sessionData.session) {
         savedPDFHistory = [];
         deletedPDFHistory = [];
-        container.innerHTML =
-            '<p class="history-message">Login to view saved PDFs.</p>';
-        recycleBinContainer.innerHTML =
-            '<p class="history-message">Login to view deleted PDFs.</p>';
+        if (container) {
+            container.innerHTML =
+                '<p class="history-message">Login to view saved PDFs.</p>';
+        }
+        if (recycleBinContainer) {
+            recycleBinContainer.innerHTML =
+                '<p class="history-message">Login to view deleted PDFs.</p>';
+        }
         return;
     }
 
@@ -496,12 +512,16 @@ window.loadPDFHistory = async function () {
 
     window.filterPDFHistory();
     if (activeHistoryError) {
-        container.innerHTML =
-            `<p class="history-error">Unable to load history: ${escapeHTML(activeHistoryError.message)}</p>`;
+        if (container) {
+            container.innerHTML =
+                `<p class="history-error">Unable to load history: ${escapeHTML(activeHistoryError.message)}</p>`;
+        }
     }
     if (deletedError) {
-        recycleBinContainer.innerHTML =
-            `<p class="history-error">Unable to load Recycle Bin: ${escapeHTML(deletedError.message)}</p>`;
+        if (recycleBinContainer) {
+            recycleBinContainer.innerHTML =
+                `<p class="history-error">Unable to load Recycle Bin: ${escapeHTML(deletedError.message)}</p>`;
+        }
     }
 };
 
@@ -661,7 +681,7 @@ window.filterPDFHistory = function () {
         document.getElementById("historySearch");
 
     const searchValue =
-        searchInput.value.toLowerCase().trim();
+        (searchInput?.value || "").toLowerCase().trim();
 
 
     const matchesSearch = pdf => (
@@ -775,13 +795,13 @@ window.restorePDFRecord = async function (pdfId) {
 // 14. HISTORY SEARCH EVENT
 
 document.getElementById("historySearch")
-    .addEventListener("input", filterPDFHistory);
+    ?.addEventListener("input", filterPDFHistory);
 
 
 // 15. VIEW AND DOWNLOAD PDF
 
 document.getElementById("pdfHistoryList")
-    .addEventListener("click", async function (event) {
+    ?.addEventListener("click", async function (event) {
 
         const button =
             event.target.closest("button[data-action]");
@@ -906,7 +926,7 @@ document.getElementById("pdfHistoryList")
     });
 
 document.getElementById("recycleBinList")
-    .addEventListener("click", async function (event) {
+    ?.addEventListener("click", async function (event) {
         const button = event.target.closest('button[data-action="restore"]');
         if (!button) return;
         await window.restorePDFRecord(button.dataset.id);
@@ -915,4 +935,8 @@ document.getElementById("recycleBinList")
 
 // 16. INITIALIZE APPLICATION
 
-checkLoginSession();
+if (/(?:[?&])logout=1(?:&|$)/.test(window.location.search || "")) {
+    window.logoutUser(true);
+} else {
+    checkLoginSession();
+}

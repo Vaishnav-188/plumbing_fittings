@@ -38,39 +38,15 @@ const CATEGORY_ORDER = ['CPVC Fittings', 'PVC Fittings', 'UPVC Fittings', 'Extra
 const NAV_STRUCTURE = [
     { name: 'Home', link: 'index.html' },
     {
-        name: 'CPVC Fittings',
-        dropdown: [
-            { name: '3/4" CPVC Fittings', link: 'CPVC/cpvc.html' }
-        ]
-    },
-    {
-        name: 'PVC Fittings',
-        dropdown: [
-            { name: '1 1/2" PVC Fittings', link: 'PVC/1_1_2_INCH.html' },
-            { name: '2 1/2" PVC Fittings', link: 'PVC/2_1_2_INCH.html' },
-            { name: '4" PVC Fittings', link: 'PVC/4_INCH.html' }
-        ]
-    },
-    {
-        name: 'UPVC Fittings',
-        dropdown: [
-            { name: '1" UPVC Fittings', link: 'UPVC/1INCH.html' },  
-            { name: '1 1/4" UPVC Fittings', link: 'UPVC/1_1_4_INCH.html' },
-            { name: '1 1/2" UPVC Fittings', link: 'UPVC/1_1_2_INCH.html' },
-            { name: '3/4" UPVC Fittings', link: 'UPVC/3_4_INCH.html' }
-        ]
-    },
-    {
-        name: 'Extra Items',
-        dropdown: [
-            { name: 'Extra List', link: 'EXTRA_FITTINGS_ITEMS/one.html' }
-        ]
+        name: 'Fittings',
+        link: 'fittings.html'
     }
 ];
 
 // --- INITIALIZATION ---
 document.addEventListener('DOMContentLoaded', () => {
     injectNavbar();
+    injectPageActions();
     initializeCartDisplay();
     initializeGlobalInputs();
     injectGlobalFooter();
@@ -104,31 +80,32 @@ function injectNavbar() {
             <div class="brand-logo">
                 <a href="${ROOT}index.html">PLUMBING FITTINGS</a>
             </div>
-            <div class="menu-toggle" id="mobile-menu">
+            <button type="button" class="menu-toggle" id="mobile-menu"
+                aria-label="Open navigation menu" aria-expanded="false" aria-controls="primary-navigation">
                 <span class="bar"></span>
                 <span class="bar"></span>
                 <span class="bar"></span>
-            </div>
-            <ul class="nav-links">
+            </button>
+            <ul class="nav-links" id="primary-navigation">
     `;
 
     NAV_STRUCTURE.forEach(item => {
-        if (item.dropdown) {
-            navHTML += `
-                <li class="dropdown">
-                    <a href="javascript:void(0)" class="dropbtn">${item.name} ▾</a>
-                    <div class="dropdown-content">
-            `;
-            item.dropdown.forEach(sub => {
-                navHTML += `<a href="${ROOT}${sub.link}">${sub.name}</a>`;
-            });
-            navHTML += `</div></li>`;
-        } else {
-            navHTML += `<li><a href="${ROOT}${item.link}">${item.name}</a></li>`;
-        }
+        navHTML += `<li><a href="${ROOT}${item.link}">${item.name}</a></li>`;
     });
 
-    navHTML += `</ul></nav>`;
+    navHTML += `
+            <li class="dropdown other-dropdown">
+                <button type="button" class="dropbtn" aria-expanded="false" aria-controls="other-menu">
+                    Other <span aria-hidden="true">▾</span>
+                </button>
+                <div class="dropdown-content" id="other-menu">
+                    <a href="${ROOT}history.html">PDF History</a>
+                    <a href="${ROOT}recycle-bin.html">Recycle Bin</a>
+                    <button type="button" data-action="logout">Logout</button>
+                </div>
+            </li>
+        </ul>
+        </nav>`;
     navContainer.innerHTML = navHTML;
     document.body.prepend(navContainer);
 
@@ -139,16 +116,76 @@ function injectNavbar() {
         menuToggle.addEventListener('click', () => {
             menuToggle.classList.toggle('is-active');
             navLinks.classList.toggle('active');
+            menuToggle.setAttribute('aria-expanded', navLinks.classList.contains('active'));
         });
     }
 
-    const dropdowns = document.querySelectorAll('.dropdown');
-    dropdowns.forEach(drop => {
-        drop.addEventListener('click', () => {
-            if (window.innerWidth <= 768) {
-                drop.classList.toggle('active');
+    const dropdown = document.querySelector('.other-dropdown');
+    const dropdownToggle = dropdown?.querySelector('.dropbtn');
+    if (dropdown && dropdownToggle) {
+        dropdownToggle.addEventListener('click', () => {
+            const isOpen = dropdown.classList.toggle('active');
+            dropdownToggle.setAttribute('aria-expanded', isOpen);
+        });
+
+        document.addEventListener('click', event => {
+            if (!dropdown.contains(event.target)) {
+                dropdown.classList.remove('active');
+                dropdownToggle.setAttribute('aria-expanded', 'false');
             }
         });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                dropdown.classList.remove('active');
+                dropdownToggle.setAttribute('aria-expanded', 'false');
+                dropdownToggle.focus();
+            }
+        });
+    }
+
+    const logoutButton = navContainer.querySelector('[data-action="logout"]');
+    logoutButton?.addEventListener('click', () => {
+        if (typeof window.logoutUser === 'function') {
+            window.logoutUser();
+            return;
+        }
+
+        if (confirm('Are you sure you want to log out?')) {
+            window.location.href = `${ROOT}index.html?logout=1`;
+        }
+    });
+}
+
+function injectPageActions() {
+    const itemList = document.querySelector('.item-list');
+    if (!itemList) return;
+
+    const path = window.location.pathname.toUpperCase();
+    const isSizePage = path.includes('/PVC/') || path.includes('/UPVC/');
+    const backLink = path.includes('/PVC/')
+        ? `${ROOT}PVC/index.html`
+        : path.includes('/UPVC/')
+            ? `${ROOT}UPVC/index.html`
+            : `${ROOT}fittings.html`;
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'page-toolbar';
+    toolbar.innerHTML = `<a class="btn btn-secondary" href="${backLink}">← Back to ${isSizePage ? 'sizes' : 'fittings'}</a>`;
+    itemList.parentNode.insertBefore(toolbar, itemList);
+
+    document.querySelectorAll('.item-row').forEach(row => {
+        const name = row.querySelector('.item-name')?.textContent?.trim() || 'fitting';
+        const addButton = row.querySelector('.btn-add');
+        const removeButton = row.querySelector('.btn-remove');
+        if (addButton) {
+            addButton.textContent = '＋ Add to List';
+            addButton.setAttribute('aria-label', `Add ${name} to selected list`);
+        }
+        if (removeButton) {
+            removeButton.textContent = '− Remove';
+            removeButton.setAttribute('aria-label', `Remove ${name} from selected list`);
+        }
     });
 }
 
@@ -554,13 +591,13 @@ function renderCartTable() {
                     <td>${rowNumber++}</td>
                     <td>${item.name}</td>
                     <td class="item-actions">
-                        <button class="btn btn-remove action-btn" style="padding: 2px 6px; font-size: 0.8rem; margin-right: 5px; min-width: 20px; display: inline-block;" onclick="removeItem('${escapedName}', '${escapedBrand}')">-</button>
-                        <span style="font-weight: 600; display: inline-block; min-width: 20px; text-align: center;">${item.qty}</span>
-                        <button class="btn btn-add action-btn" style="padding: 2px 6px; font-size: 0.8rem; margin-left: 5px; min-width: 20px; display: inline-block;" onclick="addItem('${escapedName}', '${escapedBrand}')">+</button>
+                        <button class="btn btn-remove action-btn" aria-label="Decrease quantity of ${escapedName}" onclick="removeItem('${escapedName}', '${escapedBrand}')">−</button>
+                        <span class="cart-quantity">${item.qty}</span>
+                        <button class="btn btn-add action-btn" aria-label="Increase quantity of ${escapedName}" onclick="addItem('${escapedName}', '${escapedBrand}')">+</button>
                     </td>
                     <td>${displayBrand}</td>
                     <td>
-                        <button class="btn btn-remove action-btn" onclick="globalDelete('${escapedName}', '${escapedBrand}')">X</button>
+                        <button class="btn btn-remove action-btn" aria-label="Remove ${escapedName} from the list" onclick="globalDelete('${escapedName}', '${escapedBrand}')">×</button>
                     </td>
                 </tr>
             `;
@@ -585,13 +622,13 @@ function renderCartTable() {
                     <td>${rowNumber++}</td>
                     <td>${item.name}</td>
                     <td class="item-actions">
-                        <button class="btn btn-remove action-btn" style="padding: 2px 6px; font-size: 0.8rem; margin-right: 5px; min-width: 20px; display: inline-block;" onclick="removeItem('${escapedName}', '${escapedBrand}')">-</button>
-                        <span style="font-weight: 600; display: inline-block; min-width: 20px; text-align: center;">${item.qty}</span>
-                        <button class="btn btn-add action-btn" style="padding: 2px 6px; font-size: 0.8rem; margin-left: 5px; min-width: 20px; display: inline-block;" onclick="addItem('${escapedName}', '${escapedBrand}')">+</button>
+                        <button class="btn btn-remove action-btn" aria-label="Decrease quantity of ${escapedName}" onclick="removeItem('${escapedName}', '${escapedBrand}')">−</button>
+                        <span class="cart-quantity">${item.qty}</span>
+                        <button class="btn btn-add action-btn" aria-label="Increase quantity of ${escapedName}" onclick="addItem('${escapedName}', '${escapedBrand}')">+</button>
                     </td>
                     <td>${displayBrand}</td>
                     <td>
-                        <button class="btn btn-remove action-btn" onclick="globalDelete('${escapedName}', '${escapedBrand}')">X</button>
+                        <button class="btn btn-remove action-btn" aria-label="Remove ${escapedName} from the list" onclick="globalDelete('${escapedName}', '${escapedBrand}')">×</button>
                     </td>
                 </tr>
             `;

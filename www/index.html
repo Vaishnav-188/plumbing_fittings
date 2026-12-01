@@ -69,22 +69,6 @@
     <!-- MAIN APPLICATION -->
     <main class="container main-app-hidden" id="mainApp">
 
-        <!-- PAGE HEADING -->
-        <div class="page-heading">
-
-            <h1>Combined Selected Items List</h1>
-
-            <button
-                type="button"
-                class="btn btn-logout"
-                onclick="logoutUser()"
-            >
-                Logout
-            </button>
-
-        </div>
-
-
         <!-- PDF CONTROLS -->
         <section class="controls pdf-controls">
 
@@ -98,7 +82,6 @@
                         inputmode="numeric"
                         autocomplete="off"
                         placeholder="DD/MM/YYYY"
-                        aria-describedby="dateFormatHint"
                     >
                     <button
                         type="button"
@@ -116,7 +99,6 @@
                         aria-hidden="true"
                     >
                 </div>
-                <small id="dateFormatHint">Enter date as DD/MM/YYYY.</small>
             </div>
 
             <!-- Site Name -->
@@ -152,7 +134,7 @@
                     class="btn btn-remove"
                     onclick="clearCart()"
                 >
-                    Clear Final List
+                    Clear List
                 </button>
 
             </div>
@@ -161,89 +143,23 @@
 
 
         <!-- SELECTED ITEMS TABLE -->
-        <section class="table-wrapper">
-
-            <table id="outputTable">
-
-                <thead>
-                    <tr>
-                        <th>S.NO</th>
-                        <th>ITEM NAME</th>
-                        <th>QUANTITY</th>
-                        <th>BRAND</th>
-                        <th>ACTION</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    <!-- Cart items are rendered by common.js -->
-                </tbody>
-
-            </table>
-
-        </section>
-
-
-        <!-- SAVED PDF HISTORY -->
-        <section class="history-section">
-
-            <div class="history-heading">
-
-                <div>
-                    <h2>Saved PDF History</h2>
-
-                    <p>
-                        View and download previously generated site lists.
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    class="btn btn-refresh"
-                    onclick="loadPDFHistory()"
-                >
-                    Refresh History
-                </button>
-
+        <section class="selected-list-section">
+            <div class="table-wrapper">
+                <table id="outputTable">
+                    <thead>
+                        <tr>
+                            <th>S.NO</th>
+                            <th>ITEM NAME</th>
+                            <th>QUANTITY</th>
+                            <th>BRAND</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Cart items are rendered by common.js -->
+                    </tbody>
+                </table>
             </div>
-
-
-            <!-- HISTORY SEARCH -->
-            <div class="history-search">
-
-                <input
-                    type="search"
-                    id="historySearch"
-                    placeholder="Search by site name or PDF filename..."
-                >
-
-            </div>
-
-
-            <!-- HISTORY RESULTS -->
-            <div id="pdfHistoryList" aria-live="polite">
-
-                <p class="history-message">
-                    Login to view saved PDFs.
-                </p>
-
-            </div>
-
-            <section class="recycle-bin-section" aria-labelledby="recycleBinHeading">
-                <div class="history-heading recycle-bin-heading">
-                    <div>
-                        <h3 id="recycleBinHeading">Recycle Bin</h3>
-                        <p>Deleted PDFs are kept here until you restore them.</p>
-                    </div>
-                </div>
-
-                <div id="recycleBinList" aria-live="polite">
-                    <p class="history-message">
-                        Login to view deleted PDFs.
-                    </p>
-                </div>
-            </section>
-
         </section>
 
     </main>

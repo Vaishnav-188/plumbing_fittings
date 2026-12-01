@@ -5,7 +5,11 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("../www/supabase.js", import.meta.url), "utf8");
 
-function createHistoryContext({ deletedInitially = false, updateError = null } = {}) {
+function createHistoryContext({
+    deletedInitially = false,
+    updateError = null,
+    page = "both"
+} = {}) {
     const records = [{
         id: "pdf-1",
         site_name: "Family House",
@@ -45,10 +49,16 @@ function createHistoryContext({ deletedInitially = false, updateError = null } =
         return elements.get(id);
     }
 
-    const pdfHistoryList = element("pdfHistoryList");
-    const recycleBinList = element("recycleBinList");
+    function getPageElement(id) {
+        if (page === "history" && id === "recycleBinList") return null;
+        if (page === "recycle" && id === "pdfHistoryList") return null;
+        return element(id);
+    }
+
+    const pdfHistoryList = getPageElement("pdfHistoryList");
+    const recycleBinList = getPageElement("recycleBinList");
     const document = {
-        getElementById: element,
+        getElementById: getPageElement,
         createElement() {
             return {
                 innerText: "",
@@ -253,6 +263,35 @@ test("Recycle Bin lists deleted PDF details", async () => {
     assert.match(state.recycleBinList.innerHTML, /30\/11\/2026 at/);
     assert.match(state.recycleBinList.innerHTML, /Items:<\/strong> 2/);
     assert.match(state.recycleBinList.innerHTML, /data-action="restore"/);
+});
+
+test("PDF History loads correctly without a Recycle Bin container", async () => {
+    const state = createHistoryContext({ page: "history" });
+
+    await state.window.loadPDFHistory();
+
+    assert.match(state.pdfHistoryList.innerHTML, /Family_House_site\.pdf/);
+    assert.equal(state.recycleBinList, null);
+});
+
+test("Recycle Bin restores PDFs without a History container", async () => {
+    const state = createHistoryContext({
+        deletedInitially: true,
+        page: "recycle"
+    });
+
+    await state.window.loadPDFHistory();
+    await state.listeners["recycleBinList:click"]({
+        target: {
+            closest() {
+                return { dataset: { action: "restore", id: "pdf-1" } };
+            }
+        }
+    });
+
+    assert.equal(state.pdfHistoryList, null);
+    assert.equal(state.records[0].deleted_at, null);
+    assert.match(state.recycleBinList.innerHTML, /Recycle Bin is empty/);
 });
 
 test("failed soft delete leaves metadata unchanged and record visible", async () => {

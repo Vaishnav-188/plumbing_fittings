@@ -173,13 +173,13 @@ test("parses and formats DD/MM/YYYY dates without accepting impossible dates", (
     assert.equal(context.parseDisplayDate("02/31/2026"), null);
 });
 
-test("date control uses a locale-independent text entry with DD/MM/YYYY guidance", () => {
+test("date control keeps DD/MM/YYYY entry and a native calendar picker", () => {
     const indexHtml = readFileSync(new URL("../www/index.html", import.meta.url), "utf8");
 
     assert.match(indexHtml, /type="text"[\s\S]*?id="date"[\s\S]*?placeholder="DD\/MM\/YYYY"/);
-    assert.match(indexHtml, /id="dateFormatHint">Enter date as DD\/MM\/YYYY\./);
     assert.match(indexHtml, /type="date"[\s\S]*?id="datePicker"/);
     assert.match(indexHtml, /onclick="openDatePicker\(\)"/);
+    assert.doesNotMatch(indexHtml, /id="dateFormatHint"/);
 });
 
 test("stops PDF creation and upload when required fields are missing", async () => {
