@@ -8,9 +8,10 @@
 
     <title>Plumbing Fittings List</title>
 
+    <!-- Main Stylesheet -->
     <link rel="stylesheet" href="style.css">
 
-    <!-- Supabase -->
+    <!-- Supabase Library -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <!-- PDF Libraries -->
@@ -27,8 +28,10 @@
 
         <form id="loginForm">
 
+            <!-- Email -->
             <div class="control-group">
                 <label for="loginEmail">Email Address</label>
+
                 <input
                     type="email"
                     id="loginEmail"
@@ -38,8 +41,10 @@
                 >
             </div>
 
+            <!-- Password -->
             <div class="control-group">
                 <label for="loginPassword">Password</label>
+
                 <input
                     type="password"
                     id="loginPassword"
@@ -49,6 +54,7 @@
                 >
             </div>
 
+            <!-- Login Button -->
             <button type="submit" class="btn btn-primary">
                 Login
             </button>
@@ -61,8 +67,9 @@
 
 
     <!-- MAIN APPLICATION -->
-    <main class="container" id="mainApp" style="display:none;">
+    <main class="container" id="mainApp" style="display: none;">
 
+        <!-- PAGE HEADING -->
         <div class="page-heading">
 
             <h1>Combined Selected Items List</h1>
@@ -81,17 +88,14 @@
         <!-- PDF CONTROLS -->
         <section class="controls">
 
+            <!-- Date -->
             <div class="control-group">
-
                 <label for="date">Date:</label>
-
                 <input type="date" id="date">
-
             </div>
 
-
+            <!-- Site Name -->
             <div class="control-group">
-
                 <label for="Site">Site Name:</label>
 
                 <input
@@ -99,10 +103,9 @@
                     id="Site"
                     placeholder="Enter site name"
                 >
-
             </div>
 
-
+            <!-- Generate PDF -->
             <div class="control-group">
 
                 <button
@@ -116,7 +119,7 @@
 
             </div>
 
-
+            <!-- Clear Cart -->
             <div class="control-group">
 
                 <button
@@ -138,7 +141,6 @@
             <table id="outputTable">
 
                 <thead>
-
                     <tr>
                         <th>S.NO</th>
                         <th>ITEM NAME</th>
@@ -146,11 +148,10 @@
                         <th>BRAND</th>
                         <th>ACTION</th>
                     </tr>
-
                 </thead>
 
                 <tbody>
-                    <!-- Existing common.js renders cart items here -->
+                    <!-- Cart items are rendered by common.js -->
                 </tbody>
 
             </table>
@@ -182,6 +183,7 @@
             </div>
 
 
+            <!-- HISTORY SEARCH -->
             <div class="history-search">
 
                 <input
@@ -193,6 +195,7 @@
             </div>
 
 
+            <!-- HISTORY RESULTS -->
             <div id="pdfHistoryList" aria-live="polite">
 
                 <p class="history-message">
@@ -209,7 +212,7 @@
     <!-- EXISTING WEBSITE LOGIC -->
     <script src="common.js"></script>
 
-    <!-- NEW CLOUD AND PDF LOGIC -->
+    <!-- SUPABASE AUTHENTICATION AND PDF HISTORY -->
     <script src="supabase.js"></script>
 
 </body>
