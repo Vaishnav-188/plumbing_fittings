@@ -178,6 +178,8 @@ test("date control uses a locale-independent text entry with DD/MM/YYYY guidance
 
     assert.match(indexHtml, /type="text"[\s\S]*?id="date"[\s\S]*?placeholder="DD\/MM\/YYYY"/);
     assert.match(indexHtml, /id="dateFormatHint">Enter date as DD\/MM\/YYYY\./);
+    assert.match(indexHtml, /type="date"[\s\S]*?id="datePicker"/);
+    assert.match(indexHtml, /onclick="openDatePicker\(\)"/);
 });
 
 test("stops PDF creation and upload when required fields are missing", async () => {

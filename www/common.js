@@ -451,9 +451,22 @@ function validatePdfRequirements(cart) {
     return true;
 }
 
+function openDatePicker() {
+    const datePicker = document.getElementById("datePicker");
+    if (!datePicker) return;
+
+    if (typeof datePicker.showPicker === "function") {
+        datePicker.showPicker();
+    } else {
+        datePicker.focus();
+        datePicker.click();
+    }
+}
+
 // --- GLOBAL METADATA PERSISTENCE ---
 function initializeGlobalInputs() {
     const dateInput = document.getElementById('date');
+    const datePicker = document.getElementById('datePicker');
     const siteInput = document.getElementById('Site');
 
     if (dateInput && siteInput) {
@@ -462,15 +475,23 @@ function initializeGlobalInputs() {
             dateInput.value = formatDisplayDate(meta.date) ||
                 (parseDisplayDate(meta.date) ? meta.date : "");
         }
+        if (datePicker) datePicker.value = parseDisplayDate(dateInput.value) || "";
         if (meta.site) siteInput.value = meta.site;
 
         dateInput.addEventListener('input', () => {
             const isoDate = parseDisplayDate(dateInput.value);
+            if (datePicker) datePicker.value = isoDate || "";
             if (isoDate) {
                 meta.date = isoDate;
             } else {
                 delete meta.date;
             }
+            localStorage.setItem(META_STORAGE_KEY, JSON.stringify(meta));
+        });
+
+        datePicker?.addEventListener('change', () => {
+            dateInput.value = formatDisplayDate(datePicker.value);
+            meta.date = datePicker.value;
             localStorage.setItem(META_STORAGE_KEY, JSON.stringify(meta));
         });
 
@@ -609,3 +630,6 @@ window.addItem = addItem;
 window.removeItem = removeItem;
 window.globalDelete = globalDelete;
 window.validatePdfRequirements = validatePdfRequirements;
+window.openDatePicker = openDatePicker;
+window.parseDisplayDate = parseDisplayDate;
+window.formatDisplayDate = formatDisplayDate;

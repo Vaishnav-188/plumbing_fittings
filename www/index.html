@@ -86,19 +86,36 @@
 
 
         <!-- PDF CONTROLS -->
-        <section class="controls">
+        <section class="controls pdf-controls">
 
             <!-- Date -->
-            <div class="control-group">
+            <div class="control-group date-control-group">
                 <label for="date">Date:</label>
-                <input
-                    type="text"
-                    id="date"
-                    inputmode="numeric"
-                    autocomplete="off"
-                    placeholder="DD/MM/YYYY"
-                    aria-describedby="dateFormatHint"
-                >
+                <div class="date-input-wrap">
+                    <input
+                        type="text"
+                        id="date"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        placeholder="DD/MM/YYYY"
+                        aria-describedby="dateFormatHint"
+                    >
+                    <button
+                        type="button"
+                        class="btn btn-refresh date-picker-toggle"
+                        onclick="openDatePicker()"
+                        aria-label="Choose a date from the calendar"
+                    >
+                        Calendar
+                    </button>
+                    <input
+                        type="date"
+                        id="datePicker"
+                        class="date-picker-native"
+                        tabindex="-1"
+                        aria-hidden="true"
+                    >
+                </div>
                 <small id="dateFormatHint">Enter date as DD/MM/YYYY.</small>
             </div>
 
