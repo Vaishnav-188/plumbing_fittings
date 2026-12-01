@@ -186,10 +186,6 @@ window.downloadCombinedPDF = async function () {
 
     try {
 
-        button.disabled = true;
-        button.textContent = "Generating PDF...";
-
-
         // GET SELECTED ITEMS
 
         const cart = JSON.parse(
@@ -202,6 +198,13 @@ window.downloadCombinedPDF = async function () {
 
             return;
         }
+
+        if (!window.validatePdfRequirements(cart)) {
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Generating PDF...";
 
 
         // VERIFY LOGIN

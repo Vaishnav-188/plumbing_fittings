@@ -366,6 +366,47 @@ function showToast(message, isError = false) {
     }, 3000);
 }
 
+function validatePdfRequirements(cart) {
+    document.querySelectorAll(".missing-brand-row").forEach(row => {
+        row.classList.remove("missing-brand-row");
+    });
+
+    const siteInput = document.getElementById("Site");
+    if (!siteInput?.value.trim()) {
+        showToast("Please enter the Site Name.", true);
+        siteInput?.scrollIntoView({ behavior: "smooth", block: "center" });
+        siteInput?.focus();
+        return false;
+    }
+
+    const dateInput = document.getElementById("date");
+    if (!dateInput?.value) {
+        showToast("Please select the Date.", true);
+        dateInput?.scrollIntoView({ behavior: "smooth", block: "center" });
+        dateInput?.focus();
+        return false;
+    }
+
+    const missingBrandIndex = cart.findIndex(item =>
+        !String(item.brand ?? "").trim()
+    );
+    if (missingBrandIndex !== -1) {
+        const missingBrandRow = document.querySelector(
+            `[data-cart-item-index="${missingBrandIndex}"]`
+        );
+        if (missingBrandRow) {
+            missingBrandRow.classList.add("missing-brand-row");
+            missingBrandRow.tabIndex = -1;
+            missingBrandRow.scrollIntoView({ behavior: "smooth", block: "center" });
+            missingBrandRow.focus();
+        }
+        showToast("Please select a Brand for all selected items.", true);
+        return false;
+    }
+
+    return true;
+}
+
 // --- GLOBAL METADATA PERSISTENCE ---
 function initializeGlobalInputs() {
     const dateInput = document.getElementById('date');
@@ -436,7 +477,7 @@ function renderCartTable() {
             const escapedBrand = escapeForOnclick(item.brand || '');
 
             tbody.innerHTML += `
-                <tr>
+                <tr data-cart-item-index="${cart.indexOf(item)}">
                     <td>${rowNumber++}</td>
                     <td>${item.name}</td>
                     <td class="item-actions">
@@ -467,7 +508,7 @@ function renderCartTable() {
             const escapedBrand = escapeForOnclick(item.brand || '');
 
             tbody.innerHTML += `
-                <tr>
+                <tr data-cart-item-index="${cart.indexOf(item)}">
                     <td>${rowNumber++}</td>
                     <td>${item.name}</td>
                     <td class="item-actions">
@@ -515,3 +556,4 @@ function globalDelete(name, brand) {
 window.addItem = addItem;
 window.removeItem = removeItem;
 window.globalDelete = globalDelete;
+window.validatePdfRequirements = validatePdfRequirements;

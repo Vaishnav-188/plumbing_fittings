@@ -291,6 +291,11 @@ tbody tr:hover {
     background-color: #f8f9fa;
 }
 
+tbody tr.missing-brand-row td {
+    background-color: #fff0f0;
+    color: #b42318;
+}
+
 .action-btn {
     padding: 5px 10px;
     font-size: 0.8rem;
