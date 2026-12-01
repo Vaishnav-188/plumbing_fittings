@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("../www/supabase.js", import.meta.url), "utf8");
 
-function createHistoryContext({ storageError = null } = {}) {
+function createHistoryContext({ deletedInitially = false, updateError = null } = {}) {
     const records = [{
         id: "pdf-1",
         site_name: "Family House",
@@ -13,9 +13,15 @@ function createHistoryContext({ storageError = null } = {}) {
         pdf_path: "family/pdf-1.pdf",
         file_name: "Family_House_site.pdf",
         item_count: 2,
-        deleted_at: null
+        deleted_at: deletedInitially ? "2026-12-01T10:00:00.000Z" : null
     }];
-    const calls = { removedPaths: [], updates: [], signedUrls: 0, activeLookups: 0 };
+    const calls = {
+        removedPaths: [],
+        updates: [],
+        signedUrls: 0,
+        signedPaths: [],
+        activeLookups: 0
+    };
     const listeners = {};
     const elements = new Map();
     const notifications = [];
@@ -40,6 +46,7 @@ function createHistoryContext({ storageError = null } = {}) {
     }
 
     const pdfHistoryList = element("pdfHistoryList");
+    const recycleBinList = element("recycleBinList");
     const document = {
         getElementById: element,
         createElement() {
@@ -70,10 +77,11 @@ function createHistoryContext({ storageError = null } = {}) {
                 return {
                     async remove(paths) {
                         calls.removedPaths.push(paths);
-                        return { error: storageError };
+                        return { error: null };
                     },
-                    async createSignedUrl() {
+                    async createSignedUrl(path) {
                         calls.signedUrls += 1;
+                        calls.signedPaths.push(path);
                         return { data: { signedUrl: "https://example.test/signed" }, error: null };
                     }
                 };
@@ -84,9 +92,17 @@ function createHistoryContext({ storageError = null } = {}) {
             return {
                 select() {
                     const query = {
+                        deletedOnly: false,
                         is(column, value) {
                             assert.equal(column, "deleted_at");
                             assert.equal(value, null);
+                            return this;
+                        },
+                        not(column, operator, value) {
+                            assert.equal(column, "deleted_at");
+                            assert.equal(operator, "is");
+                            assert.equal(value, null);
+                            this.deletedOnly = true;
                             return this;
                         },
                         eq(column, id) {
@@ -97,7 +113,9 @@ function createHistoryContext({ storageError = null } = {}) {
                         async order() {
                             return {
                                 data: records
-                                    .filter(record => record.deleted_at === null)
+                                    .filter(record => this.deletedOnly
+                                        ? record.deleted_at !== null
+                                        : record.deleted_at === null)
                                     .map(record => ({ ...record })),
                                 error: null
                             };
@@ -115,6 +133,7 @@ function createHistoryContext({ storageError = null } = {}) {
                 update(values) {
                     calls.updates.push(values);
                     return {
+                        expectedDeleted: null,
                         eq(column, id) {
                             assert.equal(column, "id");
                             this.id = id;
@@ -123,6 +142,14 @@ function createHistoryContext({ storageError = null } = {}) {
                         is(column, value) {
                             assert.equal(column, "deleted_at");
                             assert.equal(value, null);
+                            this.expectedDeleted = false;
+                            return this;
+                        },
+                        not(column, operator, value) {
+                            assert.equal(column, "deleted_at");
+                            assert.equal(operator, "is");
+                            assert.equal(value, null);
+                            this.expectedDeleted = true;
                             return this;
                         },
                         select() {
@@ -130,7 +157,10 @@ function createHistoryContext({ storageError = null } = {}) {
                         },
                         async maybeSingle() {
                             const record = records.find(item => item.id === this.id);
-                            if (!record || record.deleted_at !== null) {
+                            if (updateError) return { data: null, error: updateError };
+                            if (!record
+                                || (this.expectedDeleted === false && record.deleted_at !== null)
+                                || (this.expectedDeleted === true && record.deleted_at === null)) {
                                 return { data: null, error: null };
                             }
                             record.deleted_at = values.deleted_at;
@@ -172,8 +202,11 @@ function createHistoryContext({ storageError = null } = {}) {
         },
         console: { error() {}, log() {} },
         setTimeout() {},
-        fetch: async () => ({ ok: false }),
-        URL: { createObjectURL() {}, revokeObjectURL() {} }
+        fetch: async () => ({ ok: true, blob: async () => new Blob(["pdf"]) }),
+        URL: {
+            createObjectURL() { return "blob:pdf"; },
+            revokeObjectURL() {}
+        }
     });
 
     context.filterPDFHistory = () => {};
@@ -186,13 +219,14 @@ function createHistoryContext({ storageError = null } = {}) {
         calls,
         listeners,
         pdfHistoryList,
+        recycleBinList,
         notifications,
         get confirmed() { return confirmed; },
         get alertCount() { return alertCount; }
     };
 }
 
-test("successful deletion removes only the selected object and retains a soft-deleted record", async () => {
+test("soft delete retains metadata and Storage object while moving the PDF to the Recycle Bin", async () => {
     const state = createHistoryContext();
     await state.window.loadPDFHistory();
     assert.match(state.pdfHistoryList.innerHTML, /Family_House_site\.pdf/);
@@ -200,27 +234,77 @@ test("successful deletion removes only the selected object and retains a soft-de
 
     await state.window.deletePDFRecord("pdf-1");
 
-    assert.deepEqual(Array.from(state.calls.removedPaths[0]), ["family/pdf-1.pdf"]);
+    assert.deepEqual(state.calls.removedPaths, []);
     assert.equal(state.records.length, 1);
     assert.ok(state.records[0].deleted_at);
-    assert.deepEqual(state.calls.updates.length, 1);
+    assert.equal(state.calls.updates.length, 1);
     assert.match(state.pdfHistoryList.innerHTML, /No saved PDFs found/);
+    assert.match(state.recycleBinList.innerHTML, /Family_House_site\.pdf/);
     assert.equal(state.confirmed, 1);
 });
 
-test("failed Storage deletion leaves metadata unchanged and record visible", async () => {
+test("Recycle Bin lists deleted PDF details", async () => {
+    const state = createHistoryContext({ deletedInitially: true });
+    await state.window.loadPDFHistory();
+
+    assert.match(state.pdfHistoryList.innerHTML, /No saved PDFs found/);
+    assert.match(state.recycleBinList.innerHTML, /Family House/);
+    assert.match(state.recycleBinList.innerHTML, /Family_House_site\.pdf/);
+    assert.match(state.recycleBinList.innerHTML, /30\/11\/2026 at/);
+    assert.match(state.recycleBinList.innerHTML, /Items:<\/strong> 2/);
+    assert.match(state.recycleBinList.innerHTML, /data-action="restore"/);
+});
+
+test("failed soft delete leaves metadata unchanged and record visible", async () => {
     const state = createHistoryContext({
-        storageError: { message: "Storage policy denied deletion." }
+        updateError: { message: "Database policy denied update." }
     });
     await state.window.loadPDFHistory();
 
     await state.window.deletePDFRecord("pdf-1");
 
-    assert.deepEqual(Array.from(state.calls.removedPaths[0]), ["family/pdf-1.pdf"]);
-    assert.equal(state.calls.updates.length, 0);
+    assert.deepEqual(state.calls.removedPaths, []);
+    assert.equal(state.calls.updates.length, 1);
     assert.equal(state.records[0].deleted_at, null);
     assert.match(state.pdfHistoryList.innerHTML, /Family_House_site\.pdf/);
-    assert.match(state.notifications.at(-1), /Storage policy denied deletion/);
+    assert.match(state.notifications.at(-1), /Database policy denied update/);
+});
+
+test("restore returns a deleted PDF to history and enables View and Download", async () => {
+    const state = createHistoryContext({ deletedInitially: true });
+    await state.window.loadPDFHistory();
+
+    const restoreHandler = state.listeners["recycleBinList:click"];
+    await restoreHandler({
+        target: {
+            closest() {
+                return { dataset: { action: "restore", id: "pdf-1" } };
+            }
+        }
+    });
+
+    assert.equal(state.confirmed, 1);
+    assert.equal(state.records.length, 1);
+    assert.equal(state.records[0].deleted_at, null);
+    assert.equal(state.calls.updates.length, 1);
+    assert.equal(state.calls.updates[0].deleted_at, null);
+    assert.deepEqual(state.calls.removedPaths, []);
+    assert.match(state.pdfHistoryList.innerHTML, /Family_House_site\.pdf/);
+    assert.match(state.recycleBinList.innerHTML, /Recycle Bin is empty/);
+
+    const historyHandler = state.listeners["pdfHistoryList:click"];
+    for (const action of ["view", "download"]) {
+        await historyHandler({
+            target: {
+                closest() {
+                    return { dataset: { action, id: "pdf-1" } };
+                }
+            }
+        });
+    }
+
+    assert.equal(state.calls.signedUrls, 2);
+    assert.deepEqual(state.calls.signedPaths, ["family/pdf-1.pdf", "family/pdf-1.pdf"]);
 });
 
 test("deleted entries cannot be viewed or downloaded through the history action handler", async () => {

@@ -960,6 +960,35 @@ footer.dynamic-footer p {
     overflow-wrap: anywhere;
 }
 
+.recycle-bin-section {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid #e1e5e9;
+}
+
+.recycle-bin-heading {
+    margin-bottom: 14px;
+}
+
+.recycle-bin-heading h3 {
+    margin: 0 0 6px;
+    color: #343a40;
+    font-size: 1.1rem;
+}
+
+.recycle-bin-card {
+    border-left-color: #6c757d;
+}
+
+.btn-restore {
+    background: #218838;
+    color: #fff;
+}
+
+.btn-restore:hover {
+    background: #1e7e34;
+}
+
 /* =========================================
    MOBILE RESPONSIVENESS
 ========================================= */

@@ -23,6 +23,7 @@ const supabaseClient = window.supabase.createClient(
 // 2. SHARED HISTORY STATE
 
 let savedPDFHistory = [];
+let deletedPDFHistory = [];
 
 
 // 3. HELPER: FORMAT DATE AS DD/MM/YYYY WITHOUT TIMEZONE CONVERSION
@@ -425,37 +426,83 @@ window.loadPDFHistory = async function () {
 
     const container =
         document.getElementById("pdfHistoryList");
+    const recycleBinContainer =
+        document.getElementById("recycleBinList");
 
-    if (!container) return;
+    if (!container || !recycleBinContainer) return;
 
     container.innerHTML =
         '<p class="history-message">Loading saved PDFs...</p>';
+    recycleBinContainer.innerHTML =
+        '<p class="history-message">Loading Recycle Bin...</p>';
 
+    const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+    if (sessionError) {
+        console.error("History session error:", sessionError);
+        container.innerHTML =
+            `<p class="history-error">Unable to verify your session: ${escapeHTML(sessionError.message)}</p>`;
+        recycleBinContainer.innerHTML =
+            `<p class="history-error">Unable to verify your session: ${escapeHTML(sessionError.message)}</p>`;
+        return;
+    }
+
+    if (!sessionData.session) {
+        savedPDFHistory = [];
+        deletedPDFHistory = [];
+        container.innerHTML =
+            '<p class="history-message">Login to view saved PDFs.</p>';
+        recycleBinContainer.innerHTML =
+            '<p class="history-message">Login to view deleted PDFs.</p>';
+        return;
+    }
 
     const { data, error } =
         await supabaseClient
             .from("saved_lists")
             .select(
-                    "id, site_name, created_at, pdf_path, file_name, item_count, deleted_at"
+                "id, site_name, created_at, pdf_path, file_name, item_count, deleted_at"
             )
-                .is("deleted_at", null)
-                .order("created_at", { ascending: false });
+            .is("deleted_at", null)
+            .order("created_at", { ascending: false });
 
 
+    let activeHistoryError = null;
     if (error) {
 
         console.error("History loading error:", error);
-
-        container.innerHTML =
-            `<p class="history-error">Unable to load history: ${escapeHTML(error.message)}</p>`;
-
-        return;
+        activeHistoryError = error;
+        savedPDFHistory = [];
+    } else {
+        savedPDFHistory = data || [];
     }
 
+    const { data: deletedData, error: deletedError } =
+        await supabaseClient
+            .from("saved_lists")
+            .select(
+                "id, site_name, created_at, pdf_path, file_name, item_count, deleted_at"
+            )
+            .not("deleted_at", "is", null)
+            .order("created_at", { ascending: false });
 
-    savedPDFHistory = data || [];
+    if (deletedError) {
+        console.error("Recycle Bin loading error:", deletedError);
+        deletedPDFHistory = [];
+    } else {
+        deletedPDFHistory = deletedData || [];
+    }
 
-    displayPDFHistory(savedPDFHistory);
+    window.filterPDFHistory();
+    if (activeHistoryError) {
+        container.innerHTML =
+            `<p class="history-error">Unable to load history: ${escapeHTML(activeHistoryError.message)}</p>`;
+    }
+    if (deletedError) {
+        recycleBinContainer.innerHTML =
+            `<p class="history-error">Unable to load Recycle Bin: ${escapeHTML(deletedError.message)}</p>`;
+    }
 };
 
 
@@ -557,6 +604,54 @@ function displayPDFHistory(records) {
     }).join("");
 }
 
+function displayDeletedPDFHistory(records) {
+
+    const container =
+        document.getElementById("recycleBinList");
+
+    if (!container) return;
+
+    if (!records.length) {
+        container.innerHTML =
+            '<p class="history-message">Recycle Bin is empty.</p>';
+        return;
+    }
+
+    container.innerHTML = records.map(pdf => {
+
+        const siteName = escapeHTML(pdf.site_name);
+        const fileName = escapeHTML(pdf.file_name);
+        const date = formatDate(pdf.created_at);
+        const time = new Date(pdf.created_at)
+            .toLocaleTimeString("en-IN", {
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+
+        return `
+            <article class="history-card recycle-bin-card">
+                <div class="history-card-details">
+                    <h3>${siteName}</h3>
+                    <p><strong>Created:</strong> ${date} at ${time}</p>
+                    <p><strong>PDF:</strong> ${fileName}</p>
+                    <p><strong>Items:</strong> ${Number(pdf.item_count) || 0}</p>
+                </div>
+                <div class="history-card-actions">
+                    <button
+                        type="button"
+                        class="btn btn-restore"
+                        data-action="restore"
+                        data-id="${escapeHTML(pdf.id)}"
+                    >
+                        Restore
+                    </button>
+                </div>
+            </article>
+        `;
+
+    }).join("");
+}
+
 
 // 13. SEARCH PDF HISTORY
 
@@ -569,24 +664,13 @@ window.filterPDFHistory = function () {
         searchInput.value.toLowerCase().trim();
 
 
-    const filteredRecords = savedPDFHistory.filter(pdf => {
+    const matchesSearch = pdf => (
+        String(pdf.site_name || "").toLowerCase().includes(searchValue)
+        || String(pdf.file_name || "").toLowerCase().includes(searchValue)
+    );
 
-        return (
-            String(pdf.site_name || "")
-                .toLowerCase()
-                .includes(searchValue)
-
-            ||
-
-            String(pdf.file_name || "")
-                .toLowerCase()
-                .includes(searchValue)
-        );
-
-    });
-
-
-    displayPDFHistory(filteredRecords);
+    displayPDFHistory(savedPDFHistory.filter(matchesSearch));
+    displayDeletedPDFHistory(deletedPDFHistory.filter(matchesSearch));
 };
 
 window.deletePDFRecord = async function (pdfId) {
@@ -598,7 +682,7 @@ window.deletePDFRecord = async function (pdfId) {
         return;
     }
 
-    if (!confirm(`Delete the PDF for "${record.site_name}"?`)) return;
+    if (!confirm(`Move the PDF for "${record.site_name}" to the Recycle Bin? You can restore it later.`)) return;
 
     try {
         const { data: sessionData, error: sessionError } =
@@ -608,11 +692,6 @@ window.deletePDFRecord = async function (pdfId) {
             showToast("Please login before deleting a PDF.", true);
             return;
         }
-
-        const { error: storageError } = await supabaseClient.storage
-            .from(PDF_BUCKET)
-            .remove([record.pdf_path]);
-        if (storageError) throw storageError;
 
         const deletedAt = new Date().toISOString();
         const { data, error: updateError } = await supabaseClient
@@ -624,27 +703,74 @@ window.deletePDFRecord = async function (pdfId) {
             .maybeSingle();
 
         if (updateError) {
-            throw new Error(
-                `The PDF file was deleted, but its history record could not be marked deleted: ${updateError.message}`
-            );
+            throw updateError;
         }
         if (!data) {
-            throw new Error(
-                "The PDF file was deleted, but its history record was not updated. Refresh history or contact an administrator."
-            );
+            throw new Error("The PDF record was not updated. Refresh history and try again.");
         }
 
         savedPDFHistory = savedPDFHistory.filter(pdf =>
             String(pdf.id) !== String(record.id)
         );
-        displayPDFHistory(savedPDFHistory);
-        showToast("PDF deleted successfully.");
+        deletedPDFHistory = [
+            { ...record, deleted_at: deletedAt },
+            ...deletedPDFHistory.filter(pdf => String(pdf.id) !== String(record.id))
+        ];
+        window.filterPDFHistory();
+        showToast("PDF moved to the Recycle Bin.");
     } catch (error) {
-        console.error("PDF deletion error:", error);
-        showToast(error.message || "Unable to delete the PDF.", true);
+        console.error("PDF soft-delete error:", error);
+        showToast(error.message || "Unable to move the PDF to the Recycle Bin.", true);
     }
 };
 
+window.restorePDFRecord = async function (pdfId) {
+    const record = deletedPDFHistory.find(pdf =>
+        String(pdf.id) === String(pdfId) && Boolean(pdf.deleted_at)
+    );
+    if (!record) {
+        showToast("Deleted PDF record not found. Refresh the Recycle Bin.", true);
+        return;
+    }
+
+    if (!confirm(`Restore the PDF for "${record.site_name}"?`)) return;
+
+    try {
+        const { data: sessionData, error: sessionError } =
+            await supabaseClient.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!sessionData.session) {
+            showToast("Please login before restoring a PDF.", true);
+            return;
+        }
+
+        const { data, error: updateError } = await supabaseClient
+            .from("saved_lists")
+            .update({ deleted_at: null })
+            .eq("id", record.id)
+            .not("deleted_at", "is", null)
+            .select("id")
+            .maybeSingle();
+
+        if (updateError) throw updateError;
+        if (!data) {
+            throw new Error("The PDF record was not restored. Refresh the Recycle Bin and try again.");
+        }
+
+        deletedPDFHistory = deletedPDFHistory.filter(pdf =>
+            String(pdf.id) !== String(record.id)
+        );
+        savedPDFHistory = [
+            { ...record, deleted_at: null },
+            ...savedPDFHistory.filter(pdf => String(pdf.id) !== String(record.id))
+        ];
+        window.filterPDFHistory();
+        showToast("PDF restored successfully.");
+    } catch (error) {
+        console.error("PDF restore error:", error);
+        showToast(error.message || "Unable to restore the PDF.", true);
+    }
+};
 
 // 14. HISTORY SEARCH EVENT
 
@@ -691,6 +817,12 @@ document.getElementById("pdfHistoryList")
 
 
         try {
+            const { data: sessionData, error: sessionError } =
+                await supabaseClient.auth.getSession();
+            if (sessionError) throw sessionError;
+            if (!sessionData.session) {
+                throw new Error("Please login to view or download a PDF.");
+            }
 
             const { data: activeRecord, error: recordError } =
                 await supabaseClient
@@ -771,6 +903,13 @@ document.getElementById("pdfHistoryList")
 
         }
 
+    });
+
+document.getElementById("recycleBinList")
+    .addEventListener("click", async function (event) {
+        const button = event.target.closest('button[data-action="restore"]');
+        if (!button) return;
+        await window.restorePDFRecord(button.dataset.id);
     });
 
 
